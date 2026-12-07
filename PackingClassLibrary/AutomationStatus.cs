@@ -21,7 +21,9 @@ namespace PackingClassLibrary
         Error = 10,
         Finished = 12,
 
+        PartiallyPicked = 14,
 
+        Archived = 16,
     }
 
     public class AutomationStatus : Serializable

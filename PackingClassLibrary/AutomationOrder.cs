@@ -25,6 +25,8 @@ namespace PackingClassLibrary
         [JsonProperty("priority", Required = Required.Always)]
         public int Priority { get; set; }
 
+        [JsonProperty("ignore_stock_check", Required = Required.Default)]
+        public bool IgnoreStockCheck { get; set; } = false;
 
         [JsonProperty("pallets", Required = Required.Always)]
         public List<AutomationOrderPallet> Pallets { get; set; } = new List<AutomationOrderPallet>();
@@ -33,6 +35,9 @@ namespace PackingClassLibrary
         [JsonProperty("unpacked_articles", Required = Required.Always)]
         public List<AutomationOrderArticle> UnpackedArticles { get; set; } = new List<AutomationOrderArticle>();
 
+        [JsonProperty("is_stock_removal_order", Required = Required.Default)]
+        public bool IsStockRemovalOrder { get; set; } = false;
+
         public bool IsManualPackingRequired()
         {
             return UnpackedArticles.Count() > 0;
@@ -40,8 +45,10 @@ namespace PackingClassLibrary
 
         public bool IsValid()
         {
+            var onlyNumericOrderId = bool.Parse(Environment.GetEnvironmentVariable("NUMERIC_ORDER_ID") ?? "false");
+
             if (string.IsNullOrEmpty(OrderId)) { return false; }
-            if (!long.TryParse(OrderId, out _)) { return false; }
+            if (onlyNumericOrderId && !long.TryParse(OrderId, out _)) { return false; }
 
             if (!Enum.IsDefined(typeof(OrderType), OrderType)) { return false; }
 
@@ -146,13 +153,14 @@ namespace PackingClassLibrary
             return true;
         }
 
-        public int Height => Packages.Max(p => p.CenterY + p.Height / 2);
+        //system: X = width, Y = height, Z = length
+        public int FillHeight => Packages.Max(p => p.CenterY + p.Height / 2);
         
-        public int Width => 1200;
-        
-        public int Length => 2400;
+        public int FillWidth => Packages.Max(p => p.CenterX + p.Width / 2) - Packages.Min(p => p.CenterX - p.Width / 2);
 
-        public int Weight => 0;
+        public int FillLength => Packages.Max(p => p.CenterZ + p.Length / 2) - Packages.Min(p => p.CenterZ - p.Length / 2);
+
+        public int Weight => (int)Packages.Sum(p => p.Weight);
     }
 
     public class AutomationOrderPackage
@@ -179,7 +187,7 @@ namespace PackingClassLibrary
         [JsonProperty("weight", Required = Required.Always)]
         public double Weight { get; set; }
 
-
+        //system: X = width, Y = height, Z = length
         [JsonProperty("center_x", Required = Required.Always)]
         public int CenterX { get; set; }
 
@@ -188,6 +196,9 @@ namespace PackingClassLibrary
 
         [JsonProperty("center_z", Required = Required.Always)]
         public int CenterZ { get; set; }
+
+        [JsonProperty("rotated_around_z", Required = Required.Default)]
+        public bool RotatedAroundZ { get; set; } = false;
 
         public bool IsValid()
         {
